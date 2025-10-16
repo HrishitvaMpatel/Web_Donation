@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Support the Cause</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; display: grid; place-items: center; min-height: 100dvh; background: #f8fafc; }
+    .card {
+      background: #fff; padding: 2rem; max-width: 640px; width: 92%;
+      border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.75rem; }
+    p { color: #334155; line-height: 1.6; }
+    .question { font-size: 1.15rem; margin: 1rem 0 1.25rem; font-weight: 600; color: #0f172a; }
+    .btns { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+    button {
+      cursor: pointer; border: none; padding: 0.9rem 1.2rem; border-radius: 999px; font-weight: 600;
+      transition: transform 0.05s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .yes { background: #16a34a; color: white; }
+    .no  { background: #e2e8f0; color: #0f172a; }
+    button:active { transform: translateY(1px); }
+    .msg { margin-top: 1rem; font-size: 0.95rem; min-height: 1.5em; color: #0f172a; }
+    .small { font-size: 0.8rem; color: #64748b; margin-top: 0.75rem; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Support the Cause</h1>
+    <p class="question">
+      Would you like to donate <strong>10%</strong> of the income you would have earned by completing this task to victims to support the cause?
+    </p>
+
+    <div class="btns">
+      <button class="yes" id="yesBtn" aria-label="Yes, I would like to donate 10%">Yes</button>
+      <button class="no"  id="noBtn"  aria-label="No, I do not want to donate">No</button>
+    </div>
+
+    <div class="msg" id="statusMsg"></div>
+    <p class="small">Your choice will be recorded anonymously in a Google Sheet for transparency.</p>
+  </main>
+
+  <script>
+    // Replace this with your deployed Google Apps Script Web App URL
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwtLUVZeuqHJErsdW40V6XuLdZhxcJ1Yq1-o9HLfFAHPFzCKv77DuiFh9vQqqsC9N_x/exec";
+
+    const statusMsg = document.getElementById('statusMsg');
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn  = document.getElementById('noBtn');
+
+    async function sendDecision(decision) {
+      // Provide immediate user feedback (we won’t wait on network to feel responsive)
+      statusMsg.textContent = "Recording your choice…";
+      yesBtn.disabled = true; noBtn.disabled = true;
+
+      const payload = {
+        decision,                                     // "yes" or "no"
+        page: window.location.href,                   // page where the user clicked
+        ua: navigator.userAgent,                      // user agent (basic telemetry)
+        ts: new Date().toISOString()                  // client timestamp
+      };
+
+      try {
+        // Use no-cors to avoid CORS preflight issues with Apps Script
+        await fetch(WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        // Since no-cors hides response, just show success optimistically
+        statusMsg.textContent = "Thank you — your response has been recorded.";
+      } catch (e) {
+        statusMsg.textContent = "Hmm, we couldn’t record your response. Please try again.";
+        yesBtn.disabled = false; noBtn.disabled = false;
+      }
+    }
+
+    yesBtn.addEventListener('click', () => sendDecision('yes'));
+    noBtn .addEventListener('click', () => sendDecision('no'));
+  </script>
+</body>
+</html>
